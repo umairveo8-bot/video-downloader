@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Video Downloader — by Hassan</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .container {
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px; padding: 40px;
+    width: 100%; max-width: 650px;
+    box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+  }
+  .logo { text-align: center; margin-bottom: 20px; }
+  .logo svg {
+    width: 60px; height: 60px;
+    background: linear-gradient(135deg, #e94560, #0f3460);
+    border-radius: 15px; padding: 12px; display: inline-block;
+  }
+  h1 { color: #fff; text-align: center; font-size: 28px; font-weight: 700; margin-bottom: 6px; }
+  .subtitle { color: rgba(255,255,255,0.45); text-align: center; font-size: 13px; margin-bottom: 28px; }
+  .platform-tabs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 22px; }
+  .tab {
+    padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600;
+    cursor: pointer; border: 1px solid rgba(255,255,255,0.2);
+    color: rgba(255,255,255,0.6); background: transparent; transition: all 0.2s;
+  }
+  .tab.active, .tab:hover { background: #e94560; border-color: #e94560; color: white; }
+  .input-group { display: flex; gap: 10px; margin-bottom: 14px; }
+  input[type="text"] {
+    flex: 1; padding: 14px 18px; border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.08); color: white; font-size: 14px;
+    outline: none; transition: border-color 0.2s;
+  }
+  input[type="text"]::placeholder { color: rgba(255,255,255,0.3); }
+  input[type="text"]:focus { border-color: #e94560; }
+  .btn-paste {
+    padding: 14px 18px; border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.7);
+    cursor: pointer; font-size: 18px; transition: all 0.2s;
+  }
+  .btn-paste:hover { background: rgba(255,255,255,0.15); color: white; }
+  .quality-row { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; align-items: center; }
+  .quality-label { color: rgba(255,255,255,0.5); font-size: 13px; margin-right: 4px; }
+  .q-btn {
+    padding: 6px 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2);
+    background: transparent; color: rgba(255,255,255,0.6);
+    font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+  }
+  .q-btn.selected { background: rgba(233,69,96,0.3); border-color: #e94560; color: #e94560; }
+  .btn-download {
+    width: 100%; padding: 16px; border-radius: 12px; border: none;
+    background: linear-gradient(135deg, #e94560, #c23152);
+    color: white; font-size: 16px; font-weight: 700;
+    cursor: pointer; transition: all 0.2s; letter-spacing: 0.5px;
+  }
+  .btn-download:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(233,69,96,0.4); }
+  .btn-download:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .loader { text-align: center; padding: 20px; color: rgba(255,255,255,0.6); display: none; }
+  .loader.show { display: block; }
+  .spinner {
+    width: 32px; height: 32px;
+    border: 3px solid rgba(255,255,255,0.1);
+    border-top: 3px solid #e94560;
+    border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 10px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .error-msg {
+    margin-top: 14px; padding: 12px 16px; border-radius: 10px;
+    background: rgba(233,69,96,0.15); border: 1px solid rgba(233,69,96,0.3);
+    color: #e94560; font-size: 13px; display: none;
+  }
+  .error-msg.show { display: block; }
+  .result-box {
+    margin-top: 20px; padding: 20px; border-radius: 12px;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+    display: none;
+  }
+  .result-box.show { display: block; }
+  .video-info { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 16px; }
+  .thumb { width: 100px; height: 65px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+  .thumb-placeholder {
+    width: 100px; height: 65px; border-radius: 8px;
+    background: rgba(255,255,255,0.08); flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 26px;
+  }
+  .video-meta h3 { color: white; font-size: 14px; font-weight: 600; margin-bottom: 5px; line-height: 1.4; }
+  .video-meta p { color: rgba(255,255,255,0.45); font-size: 12px; }
+  .format-list { display: grid; gap: 8px; }
+  .format-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; border-radius: 8px;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+  }
+  .format-item span { color: rgba(255,255,255,0.75); font-size: 13px; }
+  .btn-dl-real {
+    padding: 7px 16px; border-radius: 6px; border: none;
+    background: #e94560; color: white; font-size: 12px;
+    font-weight: 700; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-dl-real:hover { background: #c23152; }
+  .btn-dl-real:disabled { opacity: 0.5; cursor: not-allowed; }
+  .footer { margin-top: 24px; text-align: center; }
+  .footer p { color: rgba(255,255,255,0.25); font-size: 12px; letter-spacing: 0.5px; }
+  .footer span { color: #e94560; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="logo">
+    <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M18 4L28 14H22V24H14V14H8L18 4Z" fill="white"/>
+      <rect x="8" y="28" width="20" height="3" rx="1.5" fill="white"/>
+    </svg>
+  </div>
+  <h1>🎬 Video Downloader</h1>
+  <p class="subtitle">YouTube, Instagram, TikTok, Facebook aur bahut kuch</p>
+  <div class="platform-tabs">
+    <button class="tab active">YouTube</button>
+    <button class="tab">Instagram</button>
+    <button class="tab">TikTok</button>
+    <button class="tab">Facebook</button>
+    <button class="tab">Twitter/X</button>
+  </div>
+  <div class="input-group">
+    <input type="text" id="urlInput" placeholder="Video URL yahan paste karein..." />
+    <button class="btn-paste" onclick="pasteURL()" title="Paste">📋</button>
+  </div>
+  <div class="quality-row">
+    <span class="quality-label">Quality:</span>
+    <button class="q-btn selected" onclick="selectQuality(this,'1080p')">1080p</button>
+    <button class="q-btn" onclick="selectQuality(this,'720p')">720p</button>
+    <button class="q-btn" onclick="selectQuality(this,'480p')">480p</button>
+    <button class="q-btn" onclick="selectQuality(this,'360p')">360p</button>
+    <button class="q-btn" onclick="selectQuality(this,'mp3')">🎵 MP3</button>
+  </div>
+  <button class="btn-download" id="downloadBtn" onclick="fetchInfo()">
+    ⬇️ Download
+  </button>
+  <div class="loader" id="loader">
+    <div class="spinner"></div>
+    <p id="loaderText">Video information le raha hoon...</p>
+  </div>
+  <div class="error-msg" id="errorMsg"></div>
+  <div class="result-box" id="resultBox">
+    <div class="video-info">
+      <div id="thumbArea" class="thumb-placeholder">🎬</div>
+      <div class="video-meta">
+        <h3 id="videoTitle">—</h3>
+        <p id="videoDuration">—</p>
+      </div>
+    </div>
+    <div class="format-list" id="formatList"></div>
+  </div>
+  <div class="footer">
+    <p>Made with ❤️ by <span>Hassan</span></p>
+  </div>
+</div>
+
+<script>
+// Automatically same domain use karta hai — local aur online dono pe kaam karta hai
+const API = window.location.origin;
+let selectedQuality = "1080p";
+let currentURL = "";
+
+function selectQuality(btn, q) {
+  document.querySelectorAll(".q-btn").forEach(b => b.classList.remove("selected"));
+  btn.classList.add("selected");
+  selectedQuality = q;
+}
+
+async function pasteURL() {
+  try {
+    const text = await navigator.clipboard.readText();
+    document.getElementById("urlInput").value = text;
+  } catch {
+    document.getElementById("urlInput").focus();
+  }
+}
+
+function showError(msg) {
+  const el = document.getElementById("errorMsg");
+  el.textContent = "❌ " + msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 6000);
+}
+
+function hideAll() {
+  document.getElementById("loader").classList.remove("show");
+  document.getElementById("resultBox").classList.remove("show");
+  document.getElementById("errorMsg").classList.remove("show");
+}
+
+function formatDuration(sec) {
+  if (!sec) return "Unknown";
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+async function fetchInfo() {
+  const url = document.getElementById("urlInput").value.trim();
+  if (!url) { showError("URL daalna zaroori hai!"); return; }
+  try { new URL(url); } catch { showError("Sahih URL daalen (https:// se shuru karein)"); return; }
+
+  currentURL = url;
+  hideAll();
+  document.getElementById("downloadBtn").disabled = true;
+  document.getElementById("loaderText").textContent = "Video information le raha hoon...";
+  document.getElementById("loader").classList.add("show");
+
+  try {
+    const res = await fetch(`${API}/info`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url })
+    });
+    const data = await res.json();
+    document.getElementById("loader").classList.remove("show");
+    document.getElementById("downloadBtn").disabled = false;
+    if (data.error) { showError(data.error); return; }
+
+    document.getElementById("videoTitle").textContent = data.title || "Video";
+    document.getElementById("videoDuration").textContent =
+      `${data.platform || "Video"} • ${formatDuration(data.duration)}`;
+
+    if (data.thumbnail) {
+      const img = document.createElement("img");
+      img.id = "thumbArea";
+      img.className = "thumb";
+      img.src = data.thumbnail;
+      img.onerror = function() {
+        this.outerHTML = '<div id="thumbArea" class="thumb-placeholder">🎬</div>';
+      };
+      document.getElementById("thumbArea").replaceWith(img);
+    }
+
+    const formats = [
+      { q: "1080p", label: "🎬 MP4 — 1080p Full HD" },
+      { q: "720p",  label: "🎬 MP4 — 720p HD" },
+      { q: "480p",  label: "🎬 MP4 — 480p" },
+      { q: "360p",  label: "🎬 MP4 — 360p" },
+      { q: "mp3",   label: "🎵 MP3 — Audio Only" },
+    ];
+
+    document.getElementById("formatList").innerHTML = formats.map(f => `
+      <div class="format-item">
+        <span>${f.label}</span>
+        <button class="btn-dl-real" onclick="startDownload('${f.q}', this)">⬇️ Download</button>
+      </div>
+    `).join("");
+
+    document.getElementById("resultBox").classList.add("show");
+  } catch (err) {
+    document.getElementById("loader").classList.remove("show");
+    document.getElementById("downloadBtn").disabled = false;
+    showError("Server se connect nahi ho saka!");
+  }
+}
+
+async function startDownload(quality, btn) {
+  btn.disabled = true;
+  btn.textContent = "⏳ Wait...";
+  try {
+    const res = await fetch(`${API}/download`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: currentURL, quality })
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      showError(err.error || "Download fail ho gayi");
+      btn.disabled = false; btn.textContent = "⬇️ Download";
+      return;
+    }
+    const blob = await res.blob();
+    const disposition = res.headers.get("Content-Disposition") || "";
+    let filename = quality === "mp3" ? "audio.mp3" : "video.mp4";
+    const match = disposition.match(/filename="?([^"]+)"?/);
+    if (match) filename = match[1];
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    btn.textContent = "✅ Done!";
+    setTimeout(() => { btn.disabled = false; btn.textContent = "⬇️ Download"; }, 3000);
+  } catch (err) {
+    showError("Download fail ho gayi!");
+    btn.disabled = false; btn.textContent = "⬇️ Download";
+  }
+}
+
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.addEventListener("click", function() {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    this.classList.add("active");
+  });
+});
+
+document.getElementById("urlInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") fetchInfo();
+});
+</script>
+</body>
+</html>
